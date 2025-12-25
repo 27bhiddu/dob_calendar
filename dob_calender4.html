@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smooth Psychological Calendar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* --- Color Psychology: Trust & Calm --- */
+      --c-primary: #3b82f6;       /* Royal Blue: Trust, Logic */
+      --c-primary-glow: rgba(59, 130, 246, 0.4);
+      --c-surface: #ffffff;       /* White: Clarity */
+      --c-bg: #f0f4f8;           /* Cool Grey: Calmness */
+      --c-text-main: #1e293b;    /* Dark Slate: Readability */
+      --c-text-muted: #64748b;   /* Soft Grey: Reduced noise */
+      --c-border: #e2e8f0;
+      
+      /* --- Physics & Motion --- */
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* Bouncy feel */
+      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);      /* Standard smooth */
+      --anim-speed: 0.4s;
+      
+      --radius-lg: 24px;
+      --radius-sm: 12px;
+      --shadow-soft: 0 10px 40px -10px rgba(59, 130, 246, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--c-bg);
+      color: var(--c-text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* --- Wrapper --- */
+    .wrapper {
+      width: 100%;
+      max-width: 440px;
+      background: var(--c-surface);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-soft);
+      /* Subtle border gradient */
+      position: relative;
+    }
+    
+    .header-text {
+      margin-bottom: 24px;
+    }
+    .header-text h1 {
+      font-size: 22px;
+      margin: 0 0 8px 0;
+      letter-spacing: -0.5px;
+    }
+    .header-text p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--c-text-muted);
+      line-height: 1.5;
+    }
+
+    /* --- Form Elements --- */
+    .input-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--c-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .smooth-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      color: var(--c-text-main);
+      background: #f8fafc;
+      transition: all 0.3s var(--ease-smooth);
+    }
+
+    .smooth-input:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 4px var(--c-primary-glow);
+      transform: translateY(-1px);
+    }
+
+    /* --- Calendar Component --- */
+    .calendar-card {
+      background: #fff;
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      overflow: hidden; /* For animations */
+    }
+
+    /* Header Controls */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .select-wrap {
+      position: relative;
+      flex: 1;
+    }
+    
+    .cal-select {
+      width: 100%;
+      appearance: none;
+      background: #fff;
+      border: 1px solid var(--c-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--c-text-main);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-smooth);
+    }
+    .cal-select:hover { border-color: var(--c-text-muted); }
+    .cal-select:focus { 
+      outline: none; 
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 3px var(--c-primary-glow);
+    }
+
+    /* Navigation Arrows */
+    .nav-btn {
+      width: 40px;
+      background: transparent;
+      border: 1px solid var(--c-border);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--c-text-muted);
+      transition: all 0.3s var(--ease-spring);
+    }
+    .nav-btn:hover {
+      background: #f1f5f9;
+      color: var(--c-primary);
+      transform: scale(1.05); /* Spring bounce */
+    }
+    .nav-btn:active { transform: scale(0.95); }
+
+    /* Grid System */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      row-gap: 8px;
+      column-gap: 4px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--c-text-muted);
+      padding-bottom: 8px;
+    }
+
+    /* Date Buttons */
+    .day-btn {
+      aspect-ratio: 1;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--c-text-main);
+      cursor: pointer;
+      position: relative;
+      /* The Spring Magic */
+      transition: all 0.4s var(--ease-spring);
+    }
+
+    /* Hover Interaction */
+    .day-btn:hover:not(:disabled) {
+      background: #eff6ff; /* Very light blue */
+      color: var(--c-primary);
+      transform: scale(1.15); /* Nice bounce */
+      font-weight: 700;
+      z-index: 2;
+    }
+
+    /* Click Interaction */
+    .day-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+
+    /* Selected State */
+    .day-btn.selected {
+      background: var(--c-primary);
+      color: #fff;
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px var(--c-primary-glow);
+    }
+    .day-btn.selected:hover {
+      background: #2563eb; /* Darker blue */
+      transform: scale(1.05);
+    }
+
+    /* Today Indicator */
+    .day-btn.today::after {
+      content: '';
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      background: var(--c-primary);
+      border-radius: 50%;
+      opacity: 0.6;
+    }
+    .day-btn.selected::after { display: none; }
+
+    /* Disabled/Outside */
+    .day-btn:disabled, .day-btn.outside {
+      color: #cbd5e1;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* Animation for Month Switch */
+    .animate-enter {
+      animation: slideFade 0.4s var(--ease-spring) forwards;
+    }
+
+    @keyframes slideFade {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Feedback Text */
+    .feedback {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--c-text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .feedback strong { color: var(--c-primary); }
+
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <div class="header-text">
+      <h1>Account Setup</h1>
+      <p>Please select your birth date. This helps us personalize your experience securely.</p>
+    </div>
+
+    <div class="input-group">
+      <label class="label">Full Name</label>
+      <input type="text" class="smooth-input" placeholder="e.g. Alex Morgan">
+    </div>
+
+    <div class="input-group">
+      <label class="label">Date of Birth</label>
+      
+      <div id="calendar-mount" class="calendar-card"></div>
+      
+      <div class="feedback">
+        <span>ISO Value: <code id="iso-output">null</code></span>
+        <span id="human-output">No date selected</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class SmoothCalendar {
+      constructor(config) {
+        this.container = config.container;
+        this.minYear = config.minYear || 1950;
+        this.maxYear = config.maxYear || 2010;
+        this.onSelect = config.onSelect;
+        
+        this.date = new Date(); // Internal logic date
+        // Set default view to maxYear to make it easier for users
+        this.viewYear = this.maxYear; 
+        this.viewMonth = 0;
+        this.selectedDate = null;
+        
+        this.months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        
+        this.render();
+        this.updateGrid();
+      }
+
+      render() {
+        this.container.innerHTML = `
+          <div class="cal-header">
+            <div class="select-wrap" style="flex: 2;">
+              <select class="cal-select" id="month-sel"></select>
+            </div>
+            <div class="select-wrap" style="flex: 1.5;">
+              <select class="cal-select" id="year-sel"></select>
+            </div>
+            <button class="nav-btn" id="prev-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="nav-btn" id="next-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="cal-grid" id="cal-grid">
+            <div class="weekday">Su</div><div class="weekday">Mo</div><div class="weekday">Tu</div><div class="weekday">We</div><div class="weekday">Th</div><div class="weekday">Fr</div><div class="weekday">Sa</div>
+            </div>
+        `;
+
+        this.monthSel = this.container.querySelector('#month-sel');
+        this.yearSel = this.container.querySelector('#year-sel');
+        this.grid = this.container.querySelector('#cal-grid');
+        this.prevBtn = this.container.querySelector('#prev-btn');
+        this.nextBtn = this.container.querySelector('#next-btn');
+
+        // Populate Selects
+        this.months.forEach((m, i) => this.monthSel.add(new Option(m, i)));
+        for(let y = this.minYear; y <= this.maxYear; y++) this.yearSel.add(new Option(y, y));
+
+        // Listeners
+        this.monthSel.addEventListener('change', (e) => this.changeView(this.viewYear, parseInt(e.target.value)));
+        this.yearSel.addEventListener('change', (e) => this.changeView(parseInt(e.target.value), this.viewMonth));
+        this.prevBtn.addEventListener('click', () => this.changeMonth(-1));
+        this.nextBtn.addEventListener('click', () => this.changeMonth(1));
+      }
+
+      changeMonth(delta) {
+        let m = this.viewMonth + delta;
+        let y = this.viewYear;
+        
+        if(m > 11) { m = 0; y++; }
+        if(m < 0) { m = 11; y--; }
+        
+        this.changeView(y, m);
+      }
+
+      changeView(y, m) {
+        // Clamp
+        if(y < this.minYear) { y = this.minYear; m = 0; }
+        if(y > this.maxYear) { y = this.maxYear; m = 11; }
+
+        this.viewYear = y;
+        this.viewMonth = m;
+        this.updateGrid();
+      }
+
+      updateGrid() {
+        // Sync Controls
+        this.monthSel.value = this.viewMonth;
+        this.yearSel.value = this.viewYear;
+        
+        // Clear old days (keep weekdays)
+        while(this.grid.children.length > 7) {
+          this.grid.removeChild(this.grid.lastChild);
+        }
+
+        // Logic
+        const firstDay = new Date(this.viewYear, this.viewMonth, 1).getDay();
+        const daysInMonth = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+        const now = new Date();
+
+        // Animation Hook: Remove then add class to trigger CSS animation
+        this.grid.classList.remove('animate-enter');
+        void this.grid.offsetWidth; // Reflow
+        this.grid.classList.add('animate-enter');
+
+        // Create 42 Cells (6 rows) for stability
+        for(let i = 0; i < 42; i++) {
+          const btn = document.createElement('button');
+          btn.className = 'day-btn';
+          
+          if(i < firstDay) {
+            btn.classList.add('outside');
+            btn.textContent = ''; 
+          } else if(i >= firstDay + daysInMonth) {
+            btn.classList.add('outside');
+            btn.textContent = '';
+          } else {
+            const day = i - firstDay + 1;
+            btn.textContent = day;
+            const currentObj = new Date(this.viewYear, this.viewMonth, day);
+            
+            // Check Today
+            if(currentObj.toDateString() === now.toDateString()) btn.classList.add('today');
+            
+            // Check Selected
+            if(this.selectedDate && currentObj.toDateString() === this.selectedDate.toDateString()) {
+              btn.classList.add('selected');
+            }
+
+            // Click Handler
+            btn.addEventListener('click', () => {
+              this.selectedDate = currentObj;
+              this.onSelect(this.formatISO(currentObj));
+              this.updateGrid(); // Re-render to show selection state
+            });
+          }
+          this.grid.appendChild(btn);
+        }
+      }
+
+      formatISO(date) {
+        const offset = date.getTimezoneOffset();
+        const d = new Date(date.getTime() - (offset*60*1000));
+        return d.toISOString().split('T')[0];
+      }
+    }
+
+    // --- Init ---
+    const cal = new SmoothCalendar({
+      container: document.getElementById('calendar-mount'),
+      minYear: 1960,
+      maxYear: 2010,
+      onSelect: (isoDate) => {
+        document.getElementById('iso-output').textContent = isoDate;
+        
+        // Format for human reading
+        const d = new Date(isoDate);
+        const nice = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        
+        const humanEl = document.getElementById('human-output');
+        humanEl.innerHTML = `<strong>${nice}</strong>`;
+        
+        // Psychological Feedback: Flash color briefly implies "Success"
+        humanEl.style.color = '#3b82f6';
+        setTimeout(() => humanEl.style.color = 'inherit', 500);
+      }
+    });
+  </script>
+</body>
+</html>
+
